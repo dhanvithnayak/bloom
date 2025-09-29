@@ -39,7 +39,7 @@ void main()
     Pos.x = Pos.x + sin(-_Time * _StrideSpeed + _MoveOffset) * _StrideStrength;
 
     vec3 offset = offsets[gl_InstanceID];
-    gl_Position = projection * view * model * vec4(Pos + offset, 1.0);
+    gl_Position = projection * view * model * vec4(aPos, 1.0);
 
     FragPos = vec3(view * model * vec4(aPos, 1.0));
     Normal = mat3(transpose(inverse(view * model))) * aNormal;

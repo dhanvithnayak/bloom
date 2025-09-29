@@ -14,12 +14,12 @@
 
 #include <iostream>
 
-const unsigned int SCR_WIDTH = 800;
-const unsigned int SCR_HEIGHT = 600;
+const unsigned int SCR_WIDTH = 1920;
+const unsigned int SCR_HEIGHT = 1080;
 
 const unsigned int FISH_COUNT = 1;
 
-Camera camera(glm::vec3(0.0f, 0.0f, 3.0f));
+Camera camera(glm::vec3(-1.5f, 0.0f, 5.0f));
 float lastX = SCR_WIDTH / 2.0f;
 float lastY = SCR_HEIGHT / 2.0f;
 bool firstMouse = true;
@@ -139,7 +139,7 @@ int main()
     glfwSetCursorPosCallback(window, mouse_callback);
     glfwSetScrollCallback(window, scroll_callback);
 
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    // glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
     {
@@ -233,14 +233,14 @@ int main()
 
     glm::vec3 offsets[FISH_COUNT];
 
-    offsets[0] = glm::vec3(1.0f, 1.0f, -7.0f);
+    offsets[0] = glm::vec3(0.0f, 0.0f, 0.0f);
     // offsets[1] = glm::vec3(3.0f, 0.0f, -5.0f);
 
     shaderProgram.use();
     shaderProgram.setVec3("light.position", 0.0f, 0.0f, 0.0f);
-    shaderProgram.setVec3("light.ambient", 0.5f, 0.5f, 0.5f);
-    shaderProgram.setVec3("light.diffuse", 0.8f, 0.8f, 0.8f);
-    shaderProgram.setVec3("light.specular", 0.5f, 0.5f, 0.5f);
+    shaderProgram.setVec3("light.ambient", 1.0f, 1.0f, 1.0f);
+    shaderProgram.setVec3("light.diffuse", 0.0f, 0.0f, 0.0f);
+    shaderProgram.setVec3("light.specular", 0.0f, 0.0f, 0.0f);
     shaderProgram.setFloat("material.shininess", 64);
 
     while (!glfwWindowShouldClose(window))
@@ -255,21 +255,21 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.01f, 100.0f);
-        glm::mat4 view = glm::mat4(glm::mat3(camera.GetViewMatrix()));
+        // glm::mat4 view = glm::mat4(glm::mat3(camera.GetViewMatrix()));
+        //
+        // glDepthMask(GL_FALSE);
+        // skyboxShader.use();
+        // skyboxShader.setMat4("view", view);
+        // skyboxShader.setMat4("projection", projection);
+        //
+        // glBindVertexArray(skyboxVAO);
+        // glBindTexture(GL_TEXTURE_CUBE_MAP, skyboxTexture);
+        // glDrawArrays(GL_TRIANGLES, 0, 36);
+        // glDepthMask(GL_TRUE);
+        //
+        // shaderProgram.use();
 
-        glDepthMask(GL_FALSE);
-        skyboxShader.use();
-        skyboxShader.setMat4("view", view);
-        skyboxShader.setMat4("projection", projection);
-
-        glBindVertexArray(skyboxVAO);
-        glBindTexture(GL_TEXTURE_CUBE_MAP, skyboxTexture);
-        glDrawArrays(GL_TRIANGLES, 0, 36);
-        glDepthMask(GL_TRUE);
-
-        shaderProgram.use();
-
-        view = camera.GetViewMatrix();
+        glm::mat4 view = camera.GetViewMatrix();
         shaderProgram.setMat4("view", view);
         shaderProgram.setMat4("projection", projection);
         shaderProgram.setFloat("_Time", glfwGetTime());
@@ -277,6 +277,7 @@ int main()
         for(int i=0; i<FISH_COUNT; i++)
         {
             glm::mat4 model = glm::mat4(1.0f);
+            model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
             model = glm::translate(model, offsets[i]);
             shaderProgram.setMat4("model", model);
 
