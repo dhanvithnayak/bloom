@@ -3,7 +3,6 @@
 layout (vertices = 3) out;
 
 in vec2 uvs[];
-
 out vec2 uvsCoord[];
 
 void main()
