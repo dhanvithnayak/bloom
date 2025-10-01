@@ -12,6 +12,7 @@ public:
     unsigned int ID;
   
     Shader(const char* vertexPath, const char* fragmentPath);
+    Shader(const char* vertexPath, const char* fragmentPath, bool tesselate);
 
     void use();
 

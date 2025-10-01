@@ -13,6 +13,8 @@
 
 const unsigned int SCR_WIDTH = 800;
 const unsigned int SCR_HEIGHT = 600;
+// const unsigned int SCR_WIDTH = 1920;
+// const unsigned int SCR_HEIGHT = 1080;
 
 Camera camera(glm::vec3(-1.5f, 0.0f, 5.0f));
 float lastX = SCR_WIDTH / 2.0f;
@@ -110,20 +112,55 @@ int main()
         return -1;
     }
 
-    // Might be interesting to turn this off
-    glEnable(GL_DEPTH_TEST);
-
-    // Not sure if this is needed
-    // glEnable(GL_MULTISAMPLE);
+    glEnable(GL_MULTISAMPLE);
     glfwSwapInterval(0);
     glPatchParameteri(GL_PATCH_VERTICES, 3);
 
-    Shader shaderProgram("shaders/shader.vert.glsl", "shaders/shader.frag.glsl");
+    Shader shaderProgram("shaders/shader.vert.glsl", "shaders/shader.frag.glsl", true);
+    Shader quadProgram("shaders/quad.vert.glsl", "shaders/quad.frag.glsl");
 
     stbi_set_flip_vertically_on_load(false);
     Model fishy("/home/dhanvith/hologram/resources/fishy/fish.obj");
 
-    shaderProgram.use();
+    // ---------------------- EXTRACT IF POSSIBLE ----------------------
+    unsigned int fbo;
+    glGenFramebuffers(1, &fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+
+    unsigned int fb_texture;
+    glGenTextures(1, &fb_texture);
+    glBindTexture(GL_TEXTURE_2D, fb_texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, SCR_WIDTH, SCR_HEIGHT, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, fb_texture, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+
+    float quad_vertices[] = {
+        // positions   // texCoords
+        -1.0f,  1.0f,  0.0f, 1.0f,
+        -1.0f, -1.0f,  0.0f, 0.0f,
+         1.0f, -1.0f,  1.0f, 0.0f,
+
+        -1.0f,  1.0f,  0.0f, 1.0f,
+         1.0f, -1.0f,  1.0f, 0.0f,
+         1.0f,  1.0f,  1.0f, 1.0f
+    };
+
+    unsigned int quadVAO, quadVBO;
+    glGenVertexArrays(1, &quadVAO);
+    glGenBuffers(1, &quadVBO);
+    glBindVertexArray(quadVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, quadVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(quad_vertices), &quad_vertices, GL_STATIC_DRAW);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+    glBindVertexArray(0);
+    // -----------------------------------------------------------------
 
     while (!glfwWindowShouldClose(window))
     {
@@ -134,7 +171,10 @@ int main()
 
         processInput(window);
 
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        glEnable(GL_DEPTH_TEST);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        shaderProgram.use();
 
         glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.01f, 100.0f);
         glm::mat4 view = camera.GetViewMatrix();
@@ -146,6 +186,16 @@ int main()
         shaderProgram.setMat4("model", model);
 
         fishy.Draw(shaderProgram);
+
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glDisable(GL_DEPTH_TEST);
+        glClear(GL_COLOR_BUFFER_BIT);
+
+        quadProgram.use();
+        glBindVertexArray(quadVAO);
+        glBindTexture(GL_TEXTURE_2D, fb_texture);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+        glBindVertexArray(0);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
