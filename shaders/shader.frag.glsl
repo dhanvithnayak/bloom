@@ -7,26 +7,14 @@ struct Material
     float shininess;
 };
 
-struct Light 
-{
-    vec3 position;
-  
-    vec3 ambient;
-    vec3 diffuse;
-    vec3 specular;
-};
-
-in vec3 Normal;
 in vec2 TexCoords;
 
 out vec4 FragColor;
 
 uniform Material material;
-uniform Light light;
 
 void main()
 {
-    vec3 ambient = light.ambient * vec3(texture(material.texture_diffuse1, TexCoords));
-
-    FragColor = vec4(ambient, 1.0);
+    vec3 color = vec3(texture(material.texture_diffuse1, TexCoords));
+    FragColor = vec4(color, 1.0);
 }

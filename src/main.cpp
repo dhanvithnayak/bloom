@@ -3,10 +3,7 @@
 
 #include "stb_image.h"
 
-#include <glm/ext/vector_float3.hpp>
 #include <glm/glm.hpp>
-#include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
 
 #include "shader/shader.hpp"
 #include "camera/camera.hpp"
@@ -14,10 +11,8 @@
 
 #include <iostream>
 
-const unsigned int SCR_WIDTH = 1920;
-const unsigned int SCR_HEIGHT = 1080;
-
-const unsigned int FISH_COUNT = 1;
+const unsigned int SCR_WIDTH = 800;
+const unsigned int SCR_HEIGHT = 600;
 
 Camera camera(glm::vec3(-1.5f, 0.0f, 5.0f));
 float lastX = SCR_WIDTH / 2.0f;
@@ -33,7 +28,7 @@ void measure_frame_time(float currentFrame) {
     frameCount++;
 
     if (currentFrame - lastFrame_fps >= 1.0f) {
-        cout << "FrameTime: " << ((currentFrame - lastFrame_fps)/double(frameCount))*1000.0f << endl;
+        cout << "FrameTime: " << ((currentFrame - lastFrame_fps)/double(frameCount))*1000.0f << " ms" << endl;
         frameCount = 0;
         lastFrame_fps = currentFrame;
     }
@@ -86,38 +81,6 @@ void processInput(GLFWwindow *window)
         camera.ProcessKeyboard(RIGHT, deltaTime);
 }
 
-unsigned int loadCubemap(vector<std::string> faces)
-{
-    unsigned int textureID;
-    glGenTextures(1, &textureID);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, textureID);
-
-    int width, height, nrChannels;
-    for (unsigned int i = 0; i < faces.size(); i++)
-    {
-        unsigned char *data = stbi_load(faces[i].c_str(), &width, &height, &nrChannels, 0);
-        if (data)
-        {
-            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 
-                         0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data
-            );
-            stbi_image_free(data);
-        }
-        else
-        {
-            std::cout << "Cubemap tex failed to load at path: " << faces[i] << std::endl;
-            stbi_image_free(data);
-        }
-    }
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
-
-    return textureID;
-}  
-
 int main()
 {
     glfwInit();
@@ -126,7 +89,7 @@ int main()
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_SAMPLES, 4);
 
-    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "LearnOpenGL", NULL, NULL);
+    GLFWwindow* window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "hologram-thingy", NULL, NULL);
     if (window == NULL)
     {
         std::cout << "Failed to create GLFW window" << std::endl;
@@ -147,101 +110,19 @@ int main()
         return -1;
     }
 
+    // Might be interesting to turn this off
     glEnable(GL_DEPTH_TEST);
-    glDepthFunc(GL_LEQUAL);
-    glEnable(GL_MULTISAMPLE);
+
+    // Not sure if this is needed
+    // glEnable(GL_MULTISAMPLE);
     glfwSwapInterval(0);
 
-    stbi_set_flip_vertically_on_load(true);
     Shader shaderProgram("shaders/shader.vert.glsl", "shaders/shader.frag.glsl");
-    Shader skyboxShader("shaders/skybox.vert.glsl", "shaders/skybox.frag.glsl");
 
     stbi_set_flip_vertically_on_load(false);
     Model fishy("/home/dhanvith/hologram/resources/fishy/fish.obj");
 
-    float skyboxVertices[] = 
-    {
-        // positions          
-        -1.0f,  1.0f, -1.0f,
-        -1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-         1.0f,  1.0f, -1.0f,
-        -1.0f,  1.0f, -1.0f,
-
-        -1.0f, -1.0f,  1.0f,
-        -1.0f, -1.0f, -1.0f,
-        -1.0f,  1.0f, -1.0f,
-        -1.0f,  1.0f, -1.0f,
-        -1.0f,  1.0f,  1.0f,
-        -1.0f, -1.0f,  1.0f,
-
-         1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-
-        -1.0f, -1.0f,  1.0f,
-        -1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f, -1.0f,  1.0f,
-        -1.0f, -1.0f,  1.0f,
-
-        -1.0f,  1.0f, -1.0f,
-         1.0f,  1.0f, -1.0f,
-         1.0f,  1.0f,  1.0f,
-         1.0f,  1.0f,  1.0f,
-        -1.0f,  1.0f,  1.0f,
-        -1.0f,  1.0f, -1.0f,
-
-        -1.0f, -1.0f, -1.0f,
-        -1.0f, -1.0f,  1.0f,
-         1.0f, -1.0f, -1.0f,
-         1.0f, -1.0f, -1.0f,
-        -1.0f, -1.0f,  1.0f,
-         1.0f, -1.0f,  1.0f
-    };
-    
-    unsigned int skyboxVAO, skyboxVBO;
-    glGenVertexArrays(1, &skyboxVAO);
-    glGenBuffers(1, &skyboxVBO);
-
-    glBindVertexArray(skyboxVAO);
-    glBindBuffer(GL_ARRAY_BUFFER, skyboxVBO);
-
-    glBufferData(GL_ARRAY_BUFFER, sizeof(skyboxVertices), skyboxVertices, GL_STATIC_DRAW);
-
-    glEnableVertexAttribArray(0);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-    glBindVertexArray(0);
-
-    vector<std::string> faces
-    {
-        "/home/dhanvith/OpenGL/boids/resources/blue/right.png",
-        "/home/dhanvith/OpenGL/boids/resources/blue/left.png",
-        "/home/dhanvith/OpenGL/boids/resources/blue/top.png",
-        "/home/dhanvith/OpenGL/boids/resources/blue/bottom.png",
-        "/home/dhanvith/OpenGL/boids/resources/blue/front.png",
-        "/home/dhanvith/OpenGL/boids/resources/blue/back.png"
-    };
-
-    stbi_set_flip_vertically_on_load(false);
-    unsigned int skyboxTexture = loadCubemap(faces);
-
-    glm::vec3 offsets[FISH_COUNT];
-
-    offsets[0] = glm::vec3(0.0f, 0.0f, 0.0f);
-    // offsets[1] = glm::vec3(3.0f, 0.0f, -5.0f);
-
     shaderProgram.use();
-    shaderProgram.setVec3("light.position", 0.0f, 0.0f, 0.0f);
-    shaderProgram.setVec3("light.ambient", 1.0f, 1.0f, 1.0f);
-    shaderProgram.setVec3("light.diffuse", 0.0f, 0.0f, 0.0f);
-    shaderProgram.setVec3("light.specular", 0.0f, 0.0f, 0.0f);
-    shaderProgram.setFloat("material.shininess", 64);
 
     while (!glfwWindowShouldClose(window))
     {
@@ -255,34 +136,15 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.01f, 100.0f);
-        // glm::mat4 view = glm::mat4(glm::mat3(camera.GetViewMatrix()));
-        //
-        // glDepthMask(GL_FALSE);
-        // skyboxShader.use();
-        // skyboxShader.setMat4("view", view);
-        // skyboxShader.setMat4("projection", projection);
-        //
-        // glBindVertexArray(skyboxVAO);
-        // glBindTexture(GL_TEXTURE_CUBE_MAP, skyboxTexture);
-        // glDrawArrays(GL_TRIANGLES, 0, 36);
-        // glDepthMask(GL_TRUE);
-        //
-        // shaderProgram.use();
-
         glm::mat4 view = camera.GetViewMatrix();
         shaderProgram.setMat4("view", view);
         shaderProgram.setMat4("projection", projection);
-        shaderProgram.setFloat("_Time", glfwGetTime());
         
-        for(int i=0; i<FISH_COUNT; i++)
-        {
-            glm::mat4 model = glm::mat4(1.0f);
-            model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-            model = glm::translate(model, offsets[i]);
-            shaderProgram.setMat4("model", model);
+        glm::mat4 model = glm::mat4(1.0f);
+        model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        shaderProgram.setMat4("model", model);
 
-            fishy.Draw(shaderProgram);
-        }
+        fishy.Draw(shaderProgram);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
