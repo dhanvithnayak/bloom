@@ -13,26 +13,38 @@ Shader::Shader(const char* vertexPath, const char* fragmentPath)
 {
     std::string vertexCode;
     std::string fragmentCode;
+    std::string tcCode, teCode;
     std::ifstream vShaderFile;
     std::ifstream fShaderFile;
+    std::ifstream teShaderFile, tcShaderFile;
 
     vShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
     fShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
+    tcShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
+    teShaderFile.exceptions(std::ifstream::failbit | std::ifstream::badbit);
 
     try 
     {
         vShaderFile.open(vertexPath);
         fShaderFile.open(fragmentPath);
-        std::stringstream vShaderStream, fShaderStream;
+        tcShaderFile.open("shaders/shader.tc.glsl");
+        teShaderFile.open("shaders/shader.te.glsl");
+        std::stringstream vShaderStream, fShaderStream, tcShaderStream, teShaderStream;
 
         vShaderStream << vShaderFile.rdbuf();
-        fShaderStream << fShaderFile.rdbuf();	
+        fShaderStream << fShaderFile.rdbuf();
+        tcShaderStream << tcShaderFile.rdbuf();
+        teShaderStream << teShaderFile.rdbuf();
 
         vShaderFile.close();
         fShaderFile.close();
+        tcShaderFile.close();
+        teShaderFile.close();
 
         vertexCode   = vShaderStream.str();
-        fragmentCode = fShaderStream.str();		
+        fragmentCode = fShaderStream.str();
+        tcCode       = tcShaderStream.str();
+        teCode       = teShaderStream.str();
     }
 
     catch(std::ifstream::failure e)
@@ -42,8 +54,10 @@ Shader::Shader(const char* vertexPath, const char* fragmentPath)
 
     const char* vShaderCode = vertexCode.c_str();
     const char* fShaderCode = fragmentCode.c_str();
+    const char* tcShaderCode = tcCode.c_str();
+    const char* teShaderCode = teCode.c_str();
 
-    unsigned int vertex, fragment;
+    unsigned int vertex, fragment, tessControl, tessEval;
     int success;
     char infoLog[512];
    
@@ -56,6 +70,28 @@ Shader::Shader(const char* vertexPath, const char* fragmentPath)
     {
         glGetShaderInfoLog(vertex, 512, NULL, infoLog);
         std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n" << infoLog << std::endl;
+    }
+
+    tessControl = glCreateShader(GL_TESS_CONTROL_SHADER);
+    glShaderSource(tessControl, 1, &tcShaderCode, NULL);
+    glCompileShader(tessControl);
+
+    glGetShaderiv(tessControl, GL_COMPILE_STATUS, &success);
+    if(!success)
+    {
+        glGetShaderInfoLog(tessControl, 512, NULL, infoLog);
+        std::cout << "ERROR::SHADER::TESS_CONTROL::COMPILATION_FAILED\n" << infoLog << std::endl;
+    }
+
+    tessEval = glCreateShader(GL_TESS_EVALUATION_SHADER);
+    glShaderSource(tessEval, 1, &teShaderCode, NULL);
+    glCompileShader(tessEval);
+
+    glGetShaderiv(tessEval, GL_COMPILE_STATUS, &success);
+    if(!success)
+    {
+        glGetShaderInfoLog(tessEval, 512, NULL, infoLog);
+        std::cout << "ERROR::SHADER::TESS_EVAL::COMPILATION_FAILED\n" << infoLog << std::endl;
     }
   
     fragment = glCreateShader(GL_FRAGMENT_SHADER);
@@ -72,6 +108,8 @@ Shader::Shader(const char* vertexPath, const char* fragmentPath)
     ID = glCreateProgram();
     glAttachShader(ID, vertex);
     glAttachShader(ID, fragment);
+    glAttachShader(ID, tessControl);
+    glAttachShader(ID, tessEval);
     glLinkProgram(ID);
 
     glGetProgramiv(ID, GL_LINK_STATUS, &success);
@@ -83,6 +121,8 @@ Shader::Shader(const char* vertexPath, const char* fragmentPath)
   
     glDeleteShader(vertex);
     glDeleteShader(fragment);
+    glDeleteShader(tessControl);
+    glDeleteShader(tessEval);
 }
 
 void Shader::use() 

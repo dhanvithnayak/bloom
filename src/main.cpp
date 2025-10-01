@@ -116,6 +116,7 @@ int main()
     // Not sure if this is needed
     // glEnable(GL_MULTISAMPLE);
     glfwSwapInterval(0);
+    glPatchParameteri(GL_PATCH_VERTICES, 3);
 
     Shader shaderProgram("shaders/shader.vert.glsl", "shaders/shader.frag.glsl");
 
