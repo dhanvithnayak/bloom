@@ -119,10 +119,6 @@ int main()
 
     Shader shaderProgram("shaders/shader.vert.glsl", "shaders/shader.frag.glsl", true);
     Shader quadProgram("shaders/quad.vert.glsl", "shaders/quad.frag.glsl");
-    quadProgram.use();
-    quadProgram.setInt("screenTexture", 0);
-    quadProgram.setInt("bloomTexture", 1);
-    glUseProgram(0);
 
     stbi_set_flip_vertically_on_load(false);
     Model fishy("/home/dhanvith/hologram/resources/fishy/fish.obj");
@@ -136,8 +132,7 @@ int main()
     unsigned int rbo;
     glGenRenderbuffers(1, &rbo);
     glBindRenderbuffer(GL_RENDERBUFFER, rbo);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, SCR_WIDTH, SCR_HEIGHT);
-    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT, SCR_WIDTH, SCR_HEIGHT);
 
     unsigned int fb_texture[2];
     glGenTextures(2, fb_texture);
@@ -153,7 +148,7 @@ int main()
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, fb_texture[i], 0);
     }
 
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, rbo);
     unsigned int attachments[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
     glDrawBuffers(2, attachments);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -184,6 +179,11 @@ int main()
 
     BloomRenderer bloomRenderer;
     bloomRenderer.Init(SCR_WIDTH, SCR_HEIGHT);
+
+    quadProgram.use();
+    quadProgram.setInt("screenTexture", 0);
+    quadProgram.setInt("bloomTexture", 1);
+    glUseProgram(0);
     // -----------------------------------------------------------------
 
     while (!glfwWindowShouldClose(window))
@@ -214,7 +214,7 @@ int main()
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-        bloomRenderer.RenderBloomTexture(fb_texture[1], 5.0f, quadVAO);
+        bloomRenderer.RenderBloomTexture(fb_texture[1], 0.005f, quadVAO);
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         quadProgram.use();

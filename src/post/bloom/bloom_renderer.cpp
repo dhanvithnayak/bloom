@@ -23,8 +23,8 @@ void BloomRenderer::Init(unsigned int windowWidth, unsigned int windowHeight)
     const unsigned int num_bloom_mips = 6;
     mFBO.Init(windowWidth, windowHeight, num_bloom_mips);
 
-    mDownsampleShader = new Shader("shaders/bloom/bloom.vert.glsl", "shaders/bloom/downsample.frag.glsl");
-    mUpsampleShader = new Shader("shaders/bloom/bloom.vert.glsl", "shaders/bloom/upsample.frag.glsl");
+    mDownsampleShader = new Shader("shaders/quad.vert.glsl", "shaders/bloom/downsample.frag.glsl");
+    mUpsampleShader = new Shader("shaders/quad.vert.glsl", "shaders/bloom/upsample.frag.glsl");
     
     mDownsampleShader->use();
     mDownsampleShader->setInt("srcTexture", 0);
