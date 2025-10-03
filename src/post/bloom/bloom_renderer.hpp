@@ -9,12 +9,12 @@ public:
 
     void Init(unsigned int windowWidth, unsigned int windowHeight);
     void Destroy();
-    void RenderBloomTexture(unsigned int srcTexture, float filterRadius);
+    void RenderBloomTexture(unsigned int srcTexture, float filterRadius, unsigned int quadVAO);
     unsigned int BloomTexture();
 
 private:
-    void RenderDownsamples(unsigned int srcTexture);
-    void RenderUpsamples(float filterRadius);
+    void RenderDownsamples(unsigned int srcTexture, unsigned int quadVAO);
+    void RenderUpsamples(float filterRadius, unsigned int quadVAO);
 
     bool mInit;
     bloomFBO mFBO;

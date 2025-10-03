@@ -8,13 +8,14 @@
 #include "shader/shader.hpp"
 #include "camera/camera.hpp"
 #include "model/model.h"
+#include "post/bloom/bloom_renderer.hpp"
 
 #include <iostream>
 
-const unsigned int SCR_WIDTH = 800;
-const unsigned int SCR_HEIGHT = 600;
-// const unsigned int SCR_WIDTH = 1920;
-// const unsigned int SCR_HEIGHT = 1080;
+// const unsigned int SCR_WIDTH = 800;
+// const unsigned int SCR_HEIGHT = 600;
+const unsigned int SCR_WIDTH = 1920;
+const unsigned int SCR_HEIGHT = 1080;
 
 Camera camera(glm::vec3(-1.5f, 0.0f, 5.0f));
 float lastX = SCR_WIDTH / 2.0f;
@@ -118,6 +119,10 @@ int main()
 
     Shader shaderProgram("shaders/shader.vert.glsl", "shaders/shader.frag.glsl", true);
     Shader quadProgram("shaders/quad.vert.glsl", "shaders/quad.frag.glsl");
+    quadProgram.use();
+    quadProgram.setInt("screenTexture", 0);
+    quadProgram.setInt("bloomTexture", 1);
+    glUseProgram(0);
 
     stbi_set_flip_vertically_on_load(false);
     Model fishy("/home/dhanvith/hologram/resources/fishy/fish.obj");
@@ -134,16 +139,23 @@ int main()
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, SCR_WIDTH, SCR_HEIGHT);
     glBindRenderbuffer(GL_RENDERBUFFER, 0);
 
-    unsigned int fb_texture;
-    glGenTextures(1, &fb_texture);
-    glBindTexture(GL_TEXTURE_2D, fb_texture);
+    unsigned int fb_texture[2];
+    glGenTextures(2, fb_texture);
 
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, SCR_WIDTH, SCR_HEIGHT, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glBindTexture(GL_TEXTURE_2D, 0);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, fb_texture, 0);
+    for(unsigned int i=0; i < 2; i++) {
+        glBindTexture(GL_TEXTURE_2D, fb_texture[i]);
+
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, SCR_WIDTH, SCR_HEIGHT, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + i, GL_TEXTURE_2D, fb_texture[i], 0);
+    }
+
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);
+    unsigned int attachments[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+    glDrawBuffers(2, attachments);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
 
@@ -169,6 +181,9 @@ int main()
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
     glBindVertexArray(0);
+
+    BloomRenderer bloomRenderer;
+    bloomRenderer.Init(SCR_WIDTH, SCR_HEIGHT);
     // -----------------------------------------------------------------
 
     while (!glfwWindowShouldClose(window))
@@ -180,29 +195,34 @@ int main()
 
         processInput(window);
 
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
         glEnable(GL_DEPTH_TEST);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glActiveTexture(GL_TEXTURE0);
         shaderProgram.use();
 
         glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.01f, 100.0f);
         glm::mat4 view = camera.GetViewMatrix();
-        shaderProgram.setMat4("view", view);
-        shaderProgram.setMat4("projection", projection);
-        
         glm::mat4 model = glm::mat4(1.0f);
         model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+
+        shaderProgram.setMat4("view", view);
+        shaderProgram.setMat4("projection", projection);
         shaderProgram.setMat4("model", model);
 
         fishy.Draw(shaderProgram);
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glDisable(GL_DEPTH_TEST);
-        glClear(GL_COLOR_BUFFER_BIT);
 
+        bloomRenderer.RenderBloomTexture(fb_texture[1], 5.0f, quadVAO);
+
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         quadProgram.use();
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, fb_texture[0]);
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, bloomRenderer.BloomTexture());
         glBindVertexArray(quadVAO);
-        glBindTexture(GL_TEXTURE_2D, fb_texture);
         glDrawArrays(GL_TRIANGLES, 0, 6);
         glBindVertexArray(0);
 
@@ -210,6 +230,7 @@ int main()
         glfwPollEvents();
     }
 
+    bloomRenderer.Destroy();
     glfwTerminate();
     return 0;
 }

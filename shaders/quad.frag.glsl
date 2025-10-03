@@ -4,6 +4,8 @@ out vec4 FragColor;
 in vec2 TexCoords;
 
 uniform sampler2D screenTexture;
+uniform sampler2D bloomTexture;
+uniform float bloomStrength = 0.04f;
 
 vec3 ACESFilm(vec3 x) {
     const float a = 2.51;
@@ -16,11 +18,14 @@ vec3 ACESFilm(vec3 x) {
 
 void main()
 {
-    vec3 color = texture(screenTexture, TexCoords).rgb;
-    float exposure = 0.5;
-    color *= exposure;
+    vec3 screenColor = texture(screenTexture, TexCoords).rgb;
+    vec3 bloomColor = texture(bloomTexture, TexCoords).rgb;
+    vec3 color = mix(screenColor, bloomColor, bloomStrength);
+
+    float exposure = 1.0;
 
     vec3 mapped = ACESFilm(color);
+    mapped *= exposure;
 
     FragColor = vec4(mapped, 1.0);
 

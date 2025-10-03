@@ -19,27 +19,30 @@ void BloomRenderer::Init(unsigned int windowWidth, unsigned int windowHeight)
     mSrcViewportSize = glm::ivec2(windowWidth, windowHeight);
     mSrcViewportSizeFloat = glm::vec2((float)windowWidth, (float)windowHeight);
 
-    const unsigned int num_bloom_mips = 5;
+    // Can play around with this value
+    const unsigned int num_bloom_mips = 6;
     mFBO.Init(windowWidth, windowHeight, num_bloom_mips);
 
-    mDownsampleShader = new Shader("downsample.vert.glsl", "downsample.frag.glsl");
-    mUpsampleShader = new Shader("upsample.vert.glsl", "upsample.frag.glsl");
+    mDownsampleShader = new Shader("shaders/bloom/bloom.vert.glsl", "shaders/bloom/downsample.frag.glsl");
+    mUpsampleShader = new Shader("shaders/bloom/bloom.vert.glsl", "shaders/bloom/upsample.frag.glsl");
     
     mDownsampleShader->use();
     mDownsampleShader->setInt("srcTexture", 0);
+    glUseProgram(0);
 
     mUpsampleShader->use();
     mUpsampleShader->setInt("srcTexture", 0);
+    glUseProgram(0);
 
     mInit = true;
 }
 
-void BloomRenderer::RenderBloomTexture(unsigned int srcTexture, float filterRadius)
+void BloomRenderer::RenderBloomTexture(unsigned int srcTexture, float filterRadius, unsigned int quadVAO)
 {
     mFBO.BindForWriting();
 
-    this->RenderDownsamples(srcTexture);
-    this->RenderUpsamples(filterRadius);
+    this->RenderDownsamples(srcTexture, quadVAO);
+    this->RenderUpsamples(filterRadius, quadVAO);
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, mSrcViewportSize.x, mSrcViewportSize.y);
@@ -50,7 +53,7 @@ unsigned int BloomRenderer::BloomTexture()
     return mFBO.MipChain()[0].texture;
 }
 
-void BloomRenderer::RenderDownsamples(unsigned int srcTexture)
+void BloomRenderer::RenderDownsamples(unsigned int srcTexture, unsigned int quadVAO)
 {
     const std::vector<bloomMip>& mipChain = mFBO.MipChain();
 
@@ -75,7 +78,7 @@ void BloomRenderer::RenderDownsamples(unsigned int srcTexture)
     }
 }
 
-void BloomRenderer::RenderUpsamples(float filterRadius)
+void BloomRenderer::RenderUpsamples(float filterRadius, unsigned int quadVAO)
 {
     const std::vector<bloomMip>& mipChain = mFBO.MipChain();
 

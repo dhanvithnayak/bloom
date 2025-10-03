@@ -39,9 +39,7 @@ void bloomFBO::Init(unsigned int windowWidth, unsigned int windowHeight, unsigne
 
     unsigned int attachments[1] = { GL_COLOR_ATTACHMENT0 };
     glDrawBuffers(1, attachments);
-
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
     mInit = true;
 }
 
