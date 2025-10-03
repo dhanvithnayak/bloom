@@ -16,13 +16,13 @@ vec3 ACESFilm(vec3 x) {
 
 void main()
 {
-    // vec3 color = texture(screenTexture, TexCoords).rgb;
-    // float exposure = 0.25;
-    // color *= exposure;
-    //
-    // vec3 mapped = ACESFilm(color);
-    //
-    // FragColor = vec4(mapped, 1.0);
+    vec3 color = texture(screenTexture, TexCoords).rgb;
+    float exposure = 0.5;
+    color *= exposure;
 
-    FragColor = texture(screenTexture, TexCoords);
+    vec3 mapped = ACESFilm(color);
+
+    FragColor = vec4(mapped, 1.0);
+
+    // FragColor = texture(screenTexture, TexCoords);
 }
