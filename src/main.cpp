@@ -27,6 +27,8 @@ float lastFrame = 0.0f;
 float lastFrame_fps = 0.0f;
 int frameCount = 0;
 
+float filterRadius = 0.01f;
+
 void measure_frame_time(float currentFrame) {
     frameCount++;
 
@@ -186,6 +188,8 @@ int main()
     glUseProgram(0);
     // -----------------------------------------------------------------
 
+    float angle = -90.0f;
+
     while (!glfwWindowShouldClose(window))
     {
         float currentFrame = static_cast<float>(glfwGetTime());
@@ -204,7 +208,9 @@ int main()
         glm::mat4 projection = glm::perspective(glm::radians(camera.Zoom), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.01f, 100.0f);
         glm::mat4 view = camera.GetViewMatrix();
         glm::mat4 model = glm::mat4(1.0f);
-        model = glm::rotate(model, glm::radians(-90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+        float rotationSpeed = 100.0f;
+        // angle += rotationSpeed * deltaTime;
+        model = glm::rotate(model, glm::radians(angle), glm::vec3(0.0f, 1.0f, 0.0f));
 
         shaderProgram.setMat4("view", view);
         shaderProgram.setMat4("projection", projection);
@@ -214,7 +220,7 @@ int main()
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-        bloomRenderer.RenderBloomTexture(fb_texture[1], 0.005f, quadVAO);
+        bloomRenderer.RenderBloomTexture(fb_texture[1], filterRadius, quadVAO);
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         quadProgram.use();

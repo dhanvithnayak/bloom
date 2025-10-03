@@ -5,7 +5,7 @@ in vec2 TexCoords;
 
 uniform sampler2D screenTexture;
 uniform sampler2D bloomTexture;
-uniform float bloomStrength = 0.04f;
+uniform float bloomStrength = 0.2f;
 
 // vec3 ACESFilm(vec3 x) {
 //     const float a = 2.51;

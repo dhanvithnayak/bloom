@@ -15,7 +15,7 @@ uniform Material material;
 
 void main()
 {
-    float emissiveStrength = 1.0;
+    float emissiveStrength = 2.0;
 
     vec3 color = vec3(texture(material.texture_diffuse1, TexCoords));
     color *= emissiveStrength;
