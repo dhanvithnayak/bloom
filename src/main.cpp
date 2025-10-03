@@ -126,6 +126,7 @@ int main()
     unsigned int fbo;
     glGenFramebuffers(1, &fbo);
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glEnable(GL_FRAMEBUFFER_SRGB);
 
     unsigned int rbo;
     glGenRenderbuffers(1, &rbo);

@@ -1,6 +1,6 @@
 #version 460 core
 
-layout (triangles, equal_spacing, ccw, point_mode) in;
+layout (triangles, equal_spacing, ccw) in;
 
 in vec2 uvsCoord[];
 out vec2 TexCoords;
